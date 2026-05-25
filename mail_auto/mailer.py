@@ -36,16 +36,32 @@ class EmailSender:
         logger.info("Connected to SMTP server %s:%s", host, port)
 
     def _login(self, username, password, auth_method):
+        if not password:
+            raise ValueError("Password is empty. Check your config.yaml or environment variable.")
+        # Log supported auth methods from EHLO
+        if self._server.esmtp_features:
+            logger.debug("Server AUTH support: %s", self._server.esmtp_features.get("auth", "unknown"))
         if auth_method == "LOGIN":
             self._server.login(username, password)
         elif auth_method == "PLAIN":
             import base64
             auth_string = f"\x00{username}\x00{password}"
-            self._server.docmd("AUTH", "PLAIN " + base64.b64encode(auth_string.encode()).decode())
+            code, msg = self._server.docmd("AUTH", "PLAIN " + base64.b64encode(auth_string.encode()).decode())
+            if code != 235:
+                raise smtplib.SMTPAuthenticationError(code, msg)
         elif auth_method == "CRAM-MD5":
             self._server.login(username, password, initial_response_ok=False)
         else:
-            self._server.login(username, password)
+            # auto: try LOGIN, fall back to PLAIN
+            try:
+                self._server.login(username, password)
+            except smtplib.SMTPAuthenticationError:
+                logger.info("AUTH LOGIN failed, trying AUTH PLAIN...")
+                import base64
+                auth_string = f"\x00{username}\x00{password}"
+                code, msg = self._server.docmd("AUTH", "PLAIN " + base64.b64encode(auth_string.encode()).decode())
+                if code != 235:
+                    raise smtplib.SMTPAuthenticationError(code, msg)
         logger.info("Authenticated as %s", username)
 
     def disconnect(self):
