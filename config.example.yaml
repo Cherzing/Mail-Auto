@@ -11,6 +11,8 @@ smtp:
   password: "${MAIL_PASSWORD}"
   sender_name: "Mail-Auto"
   sender_email: "your-email@example.com"
+  # Auth method: auto (default), LOGIN, PLAIN, CRAM-MD5
+  auth_method: "auto"
 
 # Directory for Jinja2 templates
 template_dir: "templates"

@@ -160,6 +160,12 @@ def main():
     setup_logger(config.log_dir)
     logger = logging.getLogger("mail_auto")
     logger.info("Mail-Auto v1.0.0")
+    smtp_cfg = config.smtp
+    pwd_display = "****" if smtp_cfg.get("password") else "(empty)"
+    logger.debug("SMTP: %s:%s | user=%s | pwd=%s | ssl=%s | tls=%s",
+                 smtp_cfg["host"], smtp_cfg["port"],
+                 smtp_cfg.get("username", ""), pwd_display,
+                 smtp_cfg.get("use_ssl"), smtp_cfg.get("use_tls"))
 
     if args.command == "send":
         cmd_send(args, config)

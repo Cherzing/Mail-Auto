@@ -19,17 +19,34 @@ class EmailSender:
         port = self.smtp_cfg["port"]
         use_ssl = self.smtp_cfg.get("use_ssl", False)
         use_tls = self.smtp_cfg.get("use_tls", False)
+        auth_method = self.smtp_cfg.get("auth_method", "auto")
+        logger.info("Connecting to %s:%s (SSL=%s, TLS=%s, auth=%s)...", host, port, use_ssl, use_tls, auth_method)
         if use_ssl:
             self._server = smtplib.SMTP_SSL(host, port, timeout=30)
         else:
             self._server = smtplib.SMTP(host, port, timeout=30)
             if use_tls:
+                self._server.ehlo()
                 self._server.starttls()
+        self._server.ehlo()
         username = self.smtp_cfg.get("username", "")
         password = self.smtp_cfg.get("password", "")
         if username and password:
-            self._server.login(username, password)
+            self._login(username, password, auth_method)
         logger.info("Connected to SMTP server %s:%s", host, port)
+
+    def _login(self, username, password, auth_method):
+        if auth_method == "LOGIN":
+            self._server.login(username, password)
+        elif auth_method == "PLAIN":
+            import base64
+            auth_string = f"\x00{username}\x00{password}"
+            self._server.docmd("AUTH", "PLAIN " + base64.b64encode(auth_string.encode()).decode())
+        elif auth_method == "CRAM-MD5":
+            self._server.login(username, password, initial_response_ok=False)
+        else:
+            self._server.login(username, password)
+        logger.info("Authenticated as %s", username)
 
     def disconnect(self):
         if self._server:
