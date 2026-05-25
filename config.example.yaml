@@ -1,0 +1,33 @@
+# Mail-Auto Configuration
+# Copy this file to config.yaml and fill in your settings.
+
+smtp:
+  host: "smtp.example.com"
+  port: 465
+  use_ssl: true
+  use_tls: false
+  username: "your-email@example.com"
+  # Use ${ENV_VAR} to read from environment variable
+  password: "${MAIL_PASSWORD}"
+  sender_name: "Mail-Auto"
+  sender_email: "your-email@example.com"
+
+# Directory for Jinja2 templates
+template_dir: "templates"
+
+# Directory for log files
+log_dir: "logs"
+
+# Retry settings
+retry:
+  max_retries: 3        # Max retry attempts on failure
+  base_delay: 5         # Base delay in seconds (exponential backoff)
+  max_delay: 300        # Max delay cap in seconds
+
+# Batch sending settings
+batch:
+  delay_between_emails: 1.0   # Seconds between each email
+
+# Scheduler settings
+scheduler:
+  timezone: "Asia/Shanghai"
